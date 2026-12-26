@@ -1,0 +1,1069 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>lilnormalizer — Multi-Language TTS Text Normalizer</title>
+<meta name="description" content="Pure-neural TTS text normalization (Polish & Ukrainian) running 100% locally in your browser via ONNX Runtime WebAssembly SIMD. Zero server calls.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%232a44c7'/%3E%3Ctext x='16' y='21.5' text-anchor='middle' fill='%23ffffff' font-family='system-ui,sans-serif' font-size='13' font-weight='700'%3E1→a%3C/text%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light dark;
+  --page: #eef1f5;
+  --surface: #ffffff;
+  --field: #e8ecf2;
+  --line: #d2d8e1;
+  --edge: #77818f;
+  --ink: #12161c;
+  --muted: #525c6b;
+  --accent: #2a44c7;
+  --accent-deep: #1e339c;
+  --on-accent: #ffffff;
+  --good: #17734a;
+  --warn: #b25c00;
+  --mark-bg: rgba(42, 68, 199, 0.12);
+  --mark-border: rgba(42, 68, 199, 0.34);
+  --shade: rgba(20, 30, 50, 0.13);
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0f1216;
+    --surface: #181c23;
+    --field: #232935;
+    --line: #2e3642;
+    --edge: #808a99;
+    --ink: #e8ecf2;
+    --muted: #a3acba;
+    --accent: #9fb2ff;
+    --accent-deep: #bcc9ff;
+    --on-accent: #0c1433;
+    --good: #6fd3a3;
+    --warn: #f0b254;
+    --mark-bg: rgba(159, 178, 255, 0.16);
+    --mark-border: rgba(159, 178, 255, 0.38);
+    --shade: rgba(0, 0, 0, 0.45);
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 16px/1.5 var(--sans);
+}
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; }
+
+.page {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: clamp(1.75rem, 6vw, 4rem) clamp(1rem, 4vw, 1.5rem) 3.5rem;
+}
+
+/* --- header & language switcher --- */
+.top-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin-bottom: 1rem;
+}
+.top-bar svg { display: block; width: 2.25rem; height: 2.25rem; color: var(--ink); }
+
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.22rem;
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 1px 2px var(--shade), inset 0 0 0 1px var(--line);
+}
+.lang-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.1rem;
+  padding: 0 0.85rem;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 0.15s, color 0.15s;
+}
+.lang-switch button:hover:not([aria-pressed="true"]) {
+  background: var(--field);
+  color: var(--ink);
+}
+.lang-switch button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.lang-code {
+  font: 600 0.72rem var(--mono);
+  opacity: 0.8;
+  text-transform: uppercase;
+}
+
+h1 {
+  margin: 0;
+  font: 750 clamp(1.7rem, 5.6vw, 2.55rem)/1.12 var(--sans);
+  letter-spacing: -0.03em;
+}
+h1 span { font-size: 0.66em; font-weight: 300; letter-spacing: -0.01em; white-space: nowrap; color: var(--muted); }
+.intro p { max-width: 40rem; margin: 0.9rem 0 0; color: var(--muted); }
+.intro strong { font-weight: 600; color: var(--ink); }
+
+/* --- raised sheet panels --- */
+.card, .result {
+  background: var(--surface);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px var(--shade), 0 16px 36px -20px var(--shade);
+}
+.card { margin-top: 1.75rem; padding: 1.25rem; }
+textarea {
+  display: block;
+  width: 100%;
+  min-height: 8.5rem;
+  padding: 0.95rem 1.05rem;
+  border: 0;
+  border-radius: 8px;
+  background: var(--field);
+  font-size: 1.08rem;
+  line-height: 1.55;
+  resize: vertical;
+}
+textarea:focus-visible { outline-offset: 0; }
+
+.helper { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; margin-top: 0.7rem; }
+.helper span { flex: 1 1 15rem; font-size: 0.84rem; line-height: 1.4; color: var(--muted); }
+
+/* --- rows and buttons --- */
+.row { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-top: 1.05rem; }
+.row > span { flex: 0 0 100%; margin-bottom: 0.1rem; }
+.row > span, .controls label, dt { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+.row > button, .ghost-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.25rem;
+  padding: 0 0.78rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 0.88rem;
+  white-space: nowrap;
+  transition: background-color 0.15s, box-shadow 0.15s;
+}
+.row > button:hover:enabled, .ghost-btn:hover:enabled { box-shadow: inset 0 0 0 1px var(--edge); }
+.row > button:disabled, .ghost-btn:disabled { color: var(--muted); opacity: 0.55; }
+.ghost-btn { box-shadow: inset 0 0 0 1px var(--edge); }
+
+.row > button[aria-pressed] { background: var(--field); box-shadow: none; }
+.row > button[aria-pressed]:hover:enabled { box-shadow: inset 0 0 0 1px var(--edge); }
+.row > button[aria-pressed]::before {
+  content: "";
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 2px;
+  border: 1.5px solid var(--edge);
+  flex: 0 0 auto;
+}
+.row > button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.row > button[aria-pressed="true"]::before {
+  border-color: var(--on-accent);
+  background: var(--on-accent);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin: 1.2rem -1.25rem -1.25rem;
+  padding: 0.95rem 1.25rem 1.1rem;
+  border-top: 1px solid var(--line);
+}
+.check-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  cursor: pointer;
+  user-select: none;
+}
+.check-opt input { width: 1rem; height: 1rem; accent-color: var(--accent); }
+#run {
+  margin-left: auto;
+  min-height: 2.55rem;
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+  font-size: 0.95rem;
+  transition: background-color 0.15s;
+}
+#run:hover:enabled { background: var(--accent-deep); }
+#run:disabled { background: var(--field); color: var(--muted); }
+
+/* --- loading stages --- */
+.state { margin-top: 1.25rem; }
+#status { margin: 0; font-size: 0.9rem; color: var(--muted); }
+#status.err { color: var(--warn); font-weight: 600; }
+#stages { list-style: none; margin: 0.65rem 0 0; padding: 0; }
+#stages li {
+  display: grid;
+  grid-template-columns: 1.15rem minmax(0, 12.5rem) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem 0.8rem;
+  padding: 0.35rem 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+#stages .dot {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--line);
+  justify-self: center;
+}
+#stages .run { color: var(--ink); }
+#stages .run .dot { background: var(--accent); }
+#stages .done .dot { background: var(--good); }
+#stages .track { height: 5px; border-radius: 3px; background: var(--field); overflow: hidden; }
+#stages .bar { height: 100%; width: 0%; background: var(--accent); transition: width 0.12s linear; }
+#stages .done .bar { width: 100%; background: var(--good); }
+#stages .run .bar.busy { width: 35%; animation: slide 1.1s ease-in-out infinite alternate; }
+@keyframes slide { from { transform: translateX(0%); } to { transform: translateX(185%); } }
+#stages .meta { font: 0.78rem var(--mono); color: var(--muted); white-space: nowrap; }
+
+/* --- result panel --- */
+.result { margin-top: 1.25rem; padding: 1.25rem 1.25rem 1.05rem; }
+.result-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+}
+.result-head > span { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+.result-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+.result-text {
+  margin-top: 0.75rem;
+  padding: 0.95rem 1.05rem;
+  border-radius: 8px;
+  background: var(--field);
+  font-size: 1.125rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.result-text mark {
+  background: var(--mark-bg);
+  color: inherit;
+  padding: 0.04em 0.24em;
+  border-radius: 4px;
+  box-shadow: inset 0 -1.5px 0 var(--mark-border);
+  cursor: help;
+}
+
+/* --- report drawer --- */
+.report-panel {
+  margin-top: 0.9rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--page);
+}
+.report-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.report-head strong { font-size: 0.92rem; }
+.report-close {
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 1.15rem;
+  line-height: 1;
+  color: var(--muted);
+}
+.report-close:hover { background: var(--field); color: var(--ink); }
+.report-hint { margin: 0.35rem 0 0; font-size: 0.84rem; color: var(--muted); }
+.report-spans { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.6rem; }
+.report-opt {
+  padding: 0.25rem 0.6rem;
+  border: 0;
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 0.84rem;
+}
+.report-opt:hover { box-shadow: inset 0 0 0 1px var(--edge); }
+.report-opt[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: none;
+  font-weight: 600;
+}
+.report-note {
+  display: block;
+  width: 100%;
+  margin-top: 0.65rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  font-size: 0.9rem;
+}
+.report-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-top: 0.7rem;
+}
+.report-status { font-size: 0.82rem; color: var(--muted); }
+.report-status.ok { color: var(--good); font-weight: 600; }
+.report-status.err { color: var(--warn); font-weight: 600; }
+#report-send {
+  min-height: 2.25rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+#report-send:hover:enabled { background: var(--accent-deep); }
+#report-send:disabled { background: var(--field); color: var(--muted); }
+
+/* --- metrics & 3-part breakdown table --- */
+dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.9rem 1.2rem; margin: 1.1rem 0 0; }
+dt { font-size: 0.76rem; }
+dd { margin: 0.15rem 0 0; font: 0.9rem var(--mono); }
+
+details { margin-top: 0.9rem; }
+summary { padding: 0.55rem 0; font-size: 0.88rem; color: var(--muted); cursor: pointer; }
+summary:hover { color: var(--ink); }
+
+.table-wrap { overflow-x: auto; margin-top: 0.4rem; }
+table.spans-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+}
+.spans-tbl th {
+  text-align: left;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 0.45rem 0.55rem;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.spans-tbl td {
+  padding: 0.5rem 0.55rem;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.spans-tbl tr:last-child td { border-bottom: 0; }
+.spans-tbl .raw { font: 0.84rem var(--mono); word-break: break-all; }
+.badge {
+  display: inline-block;
+  padding: 0.12rem 0.45rem;
+  border-radius: 4px;
+  background: var(--mark-bg);
+  color: var(--accent);
+  font: 600 0.74rem var(--mono);
+  white-space: nowrap;
+}
+.morph-tag {
+  display: inline-block;
+  padding: 0.1rem 0.4rem;
+  margin: 0.08rem 0.15rem 0.08rem 0;
+  border-radius: 4px;
+  background: var(--field);
+  color: var(--muted);
+  font: 0.73rem var(--mono);
+  white-space: nowrap;
+}
+.empty-note { font-size: 0.85rem; color: var(--muted); margin: 0.4rem 0 0; }
+
+/* --- facts and footer --- */
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem 1.25rem; margin-top: 2.4rem; }
+.facts div { padding-left: 0.9rem; border-left: 2px solid var(--line); }
+.facts b { display: block; font: 500 1.4rem/1.25 var(--mono); letter-spacing: -0.03em; white-space: nowrap; }
+.facts span { display: block; margin-top: 0.2rem; font-size: 0.84rem; line-height: 1.4; color: var(--muted); }
+footer { max-width: 42rem; margin-top: 2rem; font-size: 0.88rem; color: var(--muted); }
+footer p { margin: 0 0 0.75rem; }
+footer a { color: var(--accent); }
+code {
+  padding: 0.1em 0.36em;
+  border-radius: 4px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+  color: var(--ink);
+  font: 0.92em var(--mono);
+  white-space: nowrap;
+}
+
+@media (max-width: 40rem) {
+  .card { padding: 1rem; }
+  textarea { min-height: 9rem; padding: 0.85rem 0.9rem; font-size: 1.04rem; }
+  .controls { margin: 1.1rem -1rem -1rem; padding: 0.9rem 1rem 1rem; }
+  #run { flex: 1 0 100%; margin-left: 0; }
+  #stages li { grid-template-columns: 1.15rem minmax(0, 1fr) auto; row-gap: 0.2rem; padding: 0.3rem 0; }
+  #stages .track { grid-area: 2 / 1 / 3 / -1; }
+  .result { padding: 1rem 1rem 0.85rem; }
+  dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .facts { grid-template-columns: 1fr; gap: 0.75rem; }
+  .facts div { display: flex; align-items: baseline; gap: 0.9rem; }
+  .facts b { flex: 0 0 8.8rem; font-size: 1.2rem; }
+  .facts span { margin: 0; }
+}
+@media (pointer: coarse) {
+  .row > button, .ghost-btn { min-height: 2.65rem; padding: 0 0.9rem; }
+  summary { padding: 0.75rem 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  #stages .run .busy { width: 100%; opacity: 0.4; }
+}
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="intro">
+    <div class="top-bar">
+      <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
+        <rect x="2" y="2" width="32" height="32" rx="8" stroke="currentColor" stroke-width="2.2"/>
+        <text x="9.5" y="22.5" fill="var(--accent)" font-family="ui-monospace, monospace" font-size="12" font-weight="700">1</text>
+        <path d="M16.5 18 H21.5 M19.5 15.5 L22 18 L19.5 20.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="23.5" y="22.5" fill="currentColor" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700">a</text>
+      </svg>
+      <div class="lang-switch" id="lang-switch" role="group" aria-label="Language"></div>
+    </div>
+    <h1 id="page-h1">Normalizator tekstu TTS <span id="page-h1-sub">w przeglądarce</span></h1>
+    <p id="intro-desc"></p>
+  </header>
+
+  <section class="card">
+    <textarea id="input" spellcheck="false"></textarea>
+
+    <div class="helper">
+      <span id="hotkey-hint"></span>
+      <button type="button" id="clear" class="ghost-btn"></button>
+    </div>
+
+    <div class="row" id="cat-row" role="group">
+      <span id="cat-label"></span>
+    </div>
+    <div class="row" id="ex-row" role="group"></div>
+
+    <div class="controls">
+      <label class="check-opt">
+        <input type="checkbox" id="live-mode" checked>
+        <span id="live-label"></span>
+      </label>
+      <button type="button" id="run" disabled>…</button>
+    </div>
+  </section>
+
+  <div class="state" aria-live="polite">
+    <p id="status">…</p>
+    <ul id="stages"></ul>
+  </div>
+
+  <section class="result" id="result-card" hidden>
+    <div class="result-head">
+      <span id="result-head-label"></span>
+      <div class="result-actions">
+        <button type="button" id="report-toggle" class="ghost-btn"></button>
+        <button type="button" id="copy" class="ghost-btn"></button>
+      </div>
+    </div>
+    <div class="result-text" id="result-text"></div>
+
+    <div class="report-panel" id="report-panel" hidden>
+      <div class="report-head">
+        <strong id="report-title"></strong>
+        <button type="button" id="report-close" class="report-close" aria-label="Close">×</button>
+      </div>
+      <p class="report-hint" id="report-hint"></p>
+      <div class="report-spans" id="report-spans"></div>
+      <input type="text" id="report-note" class="report-note" maxlength="400">
+      <div class="report-foot">
+        <span class="report-status" id="report-status"></span>
+        <button type="button" id="report-send"></button>
+      </div>
+    </div>
+
+    <dl>
+      <div><dt id="dt-time"></dt><dd id="m-time">—</dd></div>
+      <div><dt id="dt-spans"></dt><dd id="m-spans">—</dd></div>
+      <div><dt id="dt-chars"></dt><dd id="m-chars">—</dd></div>
+      <div><dt id="dt-runtime"></dt><dd id="m-runtime">—</dd></div>
+    </dl>
+
+    <details id="details-box">
+      <summary id="details-summary"></summary>
+      <div class="table-wrap" id="spans-wrap"></div>
+    </details>
+  </section>
+
+  <section class="facts">
+    <div><b id="f-params">—</b><span id="f-params-desc"></span></div>
+    <div><b id="f-size">—</b><span id="f-size-desc"></span></div>
+    <div><b id="f-bench">—</b><span id="f-bench-desc"></span></div>
+  </section>
+
+  <footer>
+    <p id="footer-1"></p>
+    <p id="footer-2"></p>
+  </footer>
+</main>
+
+<script>
+(async () => {
+  const __sign = new URLSearchParams(window.location.search).get("__sign") || "";
+  const withSign = (u) => {
+    if (!__sign) return u;
+    const url = new URL(u, window.location.href);
+    if (url.origin === window.location.origin && !url.searchParams.has("__sign")) {
+      url.searchParams.set("__sign", __sign);
+    }
+    return url.href;
+  };
+  await new Promise((resolve) => {
+    const s = document.createElement("script");
+    s.src = withSign("examples.js?v=2");
+    s.onload = resolve;
+    s.onerror = resolve;
+    document.head.appendChild(s);
+  });
+  "use strict";
+
+  const LANGS = window.NORM_LANGS || {};
+  const LANG_KEYS = Object.keys(LANGS);
+  const DEFAULT_LANG = window.NORM_DEFAULT_LANG || (LANGS.pl ? "pl" : LANG_KEYS[0]);
+
+  const at = (id) => document.getElementById(id);
+  const langSwitchEl = at("lang-switch");
+  const inputEl = at("input");
+  const runBtn = at("run");
+  const clearBtn = at("clear");
+  const copyBtn = at("copy");
+  const liveEl = at("live-mode");
+  const statusEl = at("status");
+  const stagesEl = at("stages");
+  const resultCard = at("result-card");
+  const resultText = at("result-text");
+  const spansWrap = at("spans-wrap");
+  const mTime = at("m-time");
+  const mSpans = at("m-spans");
+  const mChars = at("m-chars");
+  const mRuntime = at("m-runtime");
+  const catRow = at("cat-row");
+  const exRow = at("ex-row");
+
+  const reportToggle = at("report-toggle");
+  const reportPanel = at("report-panel");
+  const reportClose = at("report-close");
+  const reportSpans = at("report-spans");
+  const reportNote = at("report-note");
+  const reportStatus = at("report-status");
+  const reportSend = at("report-send");
+
+  // Collect all built-in example texts so we know whether the user typed custom text
+  const allPresetTexts = new Set();
+  for (const k of LANG_KEYS) {
+    allPresetTexts.add(LANGS[k].defaultText.trim());
+    for (const cat of LANGS[k].examples) {
+      for (const it of cat.items) allPresetTexts.add(it.text.trim());
+    }
+  }
+
+  function resolveInitialLang() {
+    const q = new URLSearchParams(window.location.search).get("lang");
+    if (q && LANGS[q]) return q;
+    try {
+      const saved = localStorage.getItem("lilnormalizer_lang");
+      if (saved && LANGS[saved]) return saved;
+    } catch {}
+    return DEFAULT_LANG;
+  }
+
+  let currentLang = resolveInitialLang();
+  let activeCatIdx = 0;
+  let stageNodes = {};
+  let ready = false;
+  let busy = false;
+  let reqId = 0;
+  let pendingText = null;
+  let lastInput = "";
+  let lastResult = null;
+  let selectedReportSpan = null;
+  let modelVersion = "";
+
+  const L = () => LANGS[currentLang];
+  const U = () => L().ui;
+
+  function buildStages() {
+    const u = U();
+    const defs = [
+      { key: "engine", label: u.stageEngine },
+      { key: "model", label: u.stageModel },
+      { key: "init", label: u.stageInit },
+    ];
+    stagesEl.innerHTML = "";
+    stageNodes = {};
+    for (const def of defs) {
+      const li = document.createElement("li");
+      li.innerHTML = `<span class="dot"></span><span>${def.label}</span><div class="track"><div class="bar"></div></div><span class="meta">${u.stageWait}</span>`;
+      stagesEl.appendChild(li);
+      stageNodes[def.key] = {
+        li,
+        bar: li.querySelector(".bar"),
+        meta: li.querySelector(".meta"),
+      };
+    }
+    stagesEl.hidden = false;
+  }
+
+  function fmtMB(bytes) {
+    return (bytes / 1e6).toFixed(1) + " " + U().mbUnit;
+  }
+
+  function updateStage(msg) {
+    const node = stageNodes[msg.key];
+    if (!node) return;
+    const u = U();
+    node.li.className = msg.state === "done" ? "done" : msg.state === "run" ? "run" : "";
+    if (msg.state === "done") {
+      node.bar.classList.remove("busy");
+      node.bar.style.width = "100%";
+      if (msg.cached) node.meta.textContent = u.stageCached;
+      else if (msg.threads) node.meta.textContent = `${msg.threads} ${u.threadsUnit}`;
+      else if (msg.total) node.meta.textContent = fmtMB(msg.total);
+      else node.meta.textContent = u.stageDone;
+    } else if (msg.state === "run") {
+      if (msg.total && msg.received !== undefined) {
+        const pct = Math.min(100, Math.round((100 * msg.received) / msg.total));
+        node.bar.classList.remove("busy");
+        node.bar.style.width = pct + "%";
+        node.meta.textContent = `${fmtMB(msg.received)} / ${fmtMB(msg.total)}`;
+      } else {
+        node.bar.classList.add("busy");
+        node.meta.textContent = u.stageStart;
+      }
+    }
+  }
+
+  function renderExamples(catIdx) {
+    const cats = L().examples || [];
+    activeCatIdx = Math.min(catIdx, Math.max(0, cats.length - 1));
+    catRow.querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-pressed", String(i === activeCatIdx)));
+    exRow.innerHTML = "";
+    const cat = cats[activeCatIdx];
+    if (!cat) return;
+    for (const item of cat.items) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = item.title;
+      btn.addEventListener("click", () => {
+        inputEl.value = item.text;
+        triggerNormalize(true);
+      });
+      exRow.appendChild(btn);
+    }
+  }
+
+  function applyLanguageUI(isInitial) {
+    const lang = L();
+    const u = lang.ui;
+    document.documentElement.lang = lang.htmlLang;
+    document.title = u.pageTitle;
+    at("page-h1").firstChild.textContent = u.h1Main + " ";
+    at("page-h1-sub").textContent = u.h1Sub;
+    at("intro-desc").innerHTML = u.introHtml;
+    inputEl.setAttribute("aria-label", u.inputAria);
+    inputEl.placeholder = u.placeholder;
+    at("hotkey-hint").innerHTML = u.hotkeyHtml;
+    clearBtn.textContent = u.clearBtn;
+    at("live-label").textContent = u.liveLabel;
+    at("result-head-label").textContent = u.resultHead;
+    reportToggle.textContent = u.reportBtn;
+    copyBtn.textContent = u.copyBtn;
+    at("report-title").textContent = u.reportTitle;
+    at("report-hint").textContent = u.reportHint;
+    reportNote.placeholder = u.reportPlaceholder;
+    reportStatus.textContent = u.reportFootInit;
+    reportSend.textContent = u.reportSend;
+    at("dt-time").textContent = u.mTime;
+    at("dt-spans").textContent = u.mSpans;
+    at("dt-chars").textContent = u.mChars;
+    at("dt-runtime").textContent = u.mRuntime;
+    at("details-summary").textContent = u.detailsSummary;
+    at("f-params").textContent = u.factParams;
+    at("f-params-desc").textContent = u.factParamsDesc;
+    at("f-size").textContent = u.factSize;
+    at("f-size-desc").textContent = u.factSizeDesc;
+    at("f-bench").textContent = u.factBench;
+    at("f-bench-desc").textContent = u.factBenchDesc;
+    at("footer-1").textContent = u.footer1;
+    at("footer-2").innerHTML = u.footer2Html;
+
+    // Language switcher pills
+    langSwitchEl.setAttribute("aria-label", u.langLabel);
+    langSwitchEl.querySelectorAll("button").forEach((b) => {
+      b.setAttribute("aria-pressed", String(b.dataset.lang === currentLang));
+    });
+
+    // Rebuild category & example buttons for the chosen language
+    catRow.innerHTML = "";
+    const labelSpan = document.createElement("span");
+    labelSpan.id = "cat-label";
+    labelSpan.textContent = u.catLabel;
+    catRow.appendChild(labelSpan);
+    (lang.examples || []).forEach((cat, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = cat.label;
+      btn.setAttribute("aria-pressed", String(idx === 0));
+      btn.addEventListener("click", () => renderExamples(idx));
+      catRow.appendChild(btn);
+    });
+    renderExamples(0);
+
+    // Swap textarea to the new language's showcase sentence if empty or holding a preset example
+    const curVal = inputEl.value.trim();
+    if (isInitial || !curVal || allPresetTexts.has(curVal)) {
+      inputEl.value = lang.defaultText;
+    }
+
+    resultCard.hidden = true;
+    reportPanel.hidden = true;
+    lastResult = null;
+  }
+
+  // Render language switcher buttons once
+  for (const key of LANG_KEYS) {
+    const cfg = LANGS[key];
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.dataset.lang = key;
+    btn.setAttribute("aria-pressed", String(key === currentLang));
+    btn.innerHTML = `<span>${cfg.flag}</span><span>${cfg.name}</span><span class="lang-code">${cfg.code}</span>`;
+    btn.addEventListener("click", () => {
+      if (key === currentLang) return;
+      selectLanguage(key);
+    });
+    langSwitchEl.appendChild(btn);
+  }
+
+  // --- worker & inference orchestration ---
+  const worker = new Worker(withSign("worker.js?v=7"));
+  worker.onerror = (err) => {
+    statusEl.className = "err";
+    statusEl.textContent = "Worker error: " + (err.message || "refresh page");
+  };
+  worker.onmessageerror = () => {
+    statusEl.className = "err";
+    statusEl.textContent = "Worker message error.";
+  };
+
+  function requestModelLoad() {
+    const lang = L();
+    const u = U();
+    ready = false;
+    busy = false;
+    pendingText = null;
+    modelVersion = lang.defaultVersion;
+    runBtn.disabled = true;
+    runBtn.textContent = u.loadingBtn;
+    statusEl.className = "";
+    statusEl.textContent = u.switchingStatus;
+    buildStages();
+    worker.postMessage({
+      type: "load",
+      lang: lang.code,
+      baseUrl: lang.onnxBaseUrl,
+      rootConfigUrl: lang.rootConfigUrl,
+    });
+  }
+
+  function selectLanguage(key) {
+    if (!LANGS[key]) return;
+    currentLang = key;
+    try { localStorage.setItem("lilnormalizer_lang", key); } catch {}
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set("lang", key);
+      history.replaceState(null, "", url.toString());
+    } catch {}
+    applyLanguageUI(false);
+    requestModelLoad();
+  }
+
+  function sendNormalize(text) {
+    if (!ready) return;
+    if (busy) {
+      pendingText = text;
+      return;
+    }
+    busy = true;
+    lastInput = text;
+    runBtn.disabled = true;
+    runBtn.textContent = U().busyBtn;
+    reqId += 1;
+    worker.postMessage({ type: "normalize", id: reqId, text });
+  }
+
+  let debounceTimer = null;
+  function triggerNormalize(immediate) {
+    if (!ready) return;
+    clearTimeout(debounceTimer);
+    if (immediate) {
+      sendNormalize(inputEl.value);
+    } else if (liveEl.checked) {
+      debounceTimer = setTimeout(() => sendNormalize(inputEl.value), 260);
+    }
+  }
+
+  function formatMorph(sp) {
+    const tags = [];
+    if (sp.mode && sp.mode !== "DEFAULT") tags.push(sp.mode);
+    const parts = [sp.case_, sp.gender, sp.number, sp.animacy].filter((x) => x && x !== "NA");
+    if (parts.length) tags.push(parts.join(" · "));
+    return tags;
+  }
+
+  function renderResult(res) {
+    const u = U();
+    lastResult = res;
+    resultCard.hidden = false;
+    resultText.innerHTML = "";
+    if (!res.segments || !res.segments.length) {
+      resultText.textContent = res.output || "";
+    } else {
+      const frag = document.createDocumentFragment();
+      for (const seg of res.segments) {
+        if (seg.type === "span") {
+          const mk = document.createElement("mark");
+          mk.textContent = seg.text;
+          const morph = formatMorph(seg.span).join(" | ");
+          mk.title = `${seg.span.raw} → ${seg.span.cls}${morph ? " (" + morph + ")" : ""}`;
+          frag.appendChild(mk);
+        } else {
+          frag.appendChild(document.createTextNode(seg.text));
+        }
+      }
+      resultText.appendChild(frag);
+    }
+
+    mTime.textContent =
+      res.elapsedMs < 1000
+        ? `${Math.round(res.elapsedMs)} ${u.msUnit}`
+        : `${(res.elapsedMs / 1000).toFixed(2)} ${u.sUnit}`;
+    mSpans.textContent = String(res.spans.length);
+    mChars.textContent = String(res.charCount);
+    mRuntime.textContent = `WASM SIMD (${res.threads} ${u.threadsUnit})`;
+
+    spansWrap.innerHTML = "";
+    if (!res.spans.length) {
+      const p = document.createElement("p");
+      p.className = "empty-note";
+      p.textContent = u.emptySpans;
+      spansWrap.appendChild(p);
+    } else {
+      const tbl = document.createElement("table");
+      tbl.className = "spans-tbl";
+      tbl.innerHTML = `<thead><tr><th>${u.thRaw}</th><th>${u.thCls}</th><th>${u.thMorph}</th><th>${u.thNorm}</th></tr></thead><tbody></tbody>`;
+      const tb = tbl.querySelector("tbody");
+      for (const sp of res.spans) {
+        const tr = document.createElement("tr");
+        const tdRaw = document.createElement("td");
+        tdRaw.className = "raw";
+        tdRaw.textContent = sp.raw;
+
+        const tdCls = document.createElement("td");
+        const badge = document.createElement("span");
+        badge.className = "badge";
+        badge.textContent = sp.cls;
+        tdCls.appendChild(badge);
+
+        const tdMorph = document.createElement("td");
+        const tags = formatMorph(sp);
+        if (!tags.length) {
+          tdMorph.textContent = "—";
+        } else {
+          for (const t of tags) {
+            const st = document.createElement("span");
+            st.className = "morph-tag";
+            st.textContent = t;
+            tdMorph.appendChild(st);
+          }
+        }
+
+        const tdNorm = document.createElement("td");
+        tdNorm.textContent = sp.norm;
+
+        tr.append(tdRaw, tdCls, tdMorph, tdNorm);
+        tb.appendChild(tr);
+      }
+      spansWrap.appendChild(tbl);
+    }
+
+    if (!reportPanel.hidden) populateReportSpans();
+  }
+
+  function populateReportSpans() {
+    reportSpans.innerHTML = "";
+    selectedReportSpan = null;
+    const spans = (lastResult && lastResult.spans) || [];
+    for (const sp of spans) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "report-opt";
+      btn.setAttribute("aria-pressed", "false");
+      btn.textContent = `${sp.raw} → ${sp.norm}`;
+      btn.addEventListener("click", () => {
+        const wasOn = btn.getAttribute("aria-pressed") === "true";
+        reportSpans.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", "false"));
+        if (!wasOn) {
+          btn.setAttribute("aria-pressed", "true");
+          selectedReportSpan = `${sp.raw} → ${sp.norm} (${sp.cls})`;
+        } else {
+          selectedReportSpan = null;
+        }
+      });
+      reportSpans.appendChild(btn);
+    }
+  }
+
+  worker.onmessage = (ev) => {
+    const msg = ev.data || {};
+    if (msg.type === "stage") {
+      updateStage(msg);
+    } else if (msg.type === "ready") {
+      if (msg.lang !== currentLang) return;
+      ready = true;
+      modelVersion = msg.version || L().defaultVersion;
+      const u = U();
+      statusEl.className = "";
+      statusEl.textContent = u.readyStatus(modelVersion, msg.threads);
+      stagesEl.hidden = true;
+      runBtn.disabled = false;
+      runBtn.textContent = u.runBtn;
+      if (msg.params && msg.params.total) {
+        at("f-params").textContent = msg.params.total.toLocaleString(currentLang === "pl" ? "pl-PL" : "uk-UA");
+      }
+      if (msg.modelBytes) {
+        at("f-size").textContent = `${Math.round(msg.modelBytes / 1e6)} ${u.mbUnit}`;
+      }
+      if (inputEl.value.trim()) sendNormalize(inputEl.value);
+    } else if (msg.type === "result") {
+      if (msg.lang && msg.lang !== currentLang) return;
+      busy = false;
+      runBtn.disabled = false;
+      runBtn.textContent = U().runBtn;
+      renderResult(msg);
+      if (pendingText !== null) {
+        const nxt = pendingText;
+        pendingText = null;
+        if (nxt !== lastInput) sendNormalize(nxt);
+      }
+    } else if (msg.type === "error") {
+      if (msg.lang && msg.lang !== currentLang) return;
+      busy = false;
+      statusEl.className = "err";
+      statusEl.textContent = "Error: " + (msg.message || "unknown error");
+      if (ready) {
+        runBtn.disabled = false;
+        runBtn.textContent = U().runBtn;
+      }
+    }
+  };
+
+  // --- boot ---
+  applyLanguageUI(true);
+  requestModelLoad();
+
+  // --- user interactions ---
+  runBtn.addEventListener("click", () => triggerNormalize(true));
+  inputEl.addEventListener("input", () => triggerNormalize(false));
+  inputEl.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      e.preventDefault();
+      triggerNormalize(true);
+    }
+  });
+  clearBtn.addEventListener("click", () => {
+    inputEl.value = "";
+    inputEl.focus();
+    resultCard.hidden = true;
+  });
+  copyBtn.addEventListener("click", async () => {
+    if (!lastResult) return;
+    const u = U();
+    try {
+      await navigator.clipboard.writeText(lastResult.output);
+      copyBtn.textContent = u.copiedBtn;
+      setTimeout(() => { copyBtn.textContent = u.copyBtn; }, 1400);
+    } catch {
+      copyBtn.textContent = u.copyFailBtn;
+      setTimeout(() => { copyBtn.textContent = u.copyBtn; }, 1400);
+    }
+  });
+
+  reportToggle.addEventListener("click", () => {
+    reportPanel.hidden = !reportPanel.hidden;
+    if (!reportPanel.hidden) {
+      reportStatus.className = "report-status";
+      reportStatus.textContent = U().reportFootInit;
+      reportNote.value = "";
+      populateReportSpans();
+    }
+  });
+  reportClose.addEventListener("click", () => { reportPanel.hidden = true; });
+  reportSend.addEventListener("click", () => {
+    if (!lastResult) return;
+    const note = reportNote.value.trim().slice(0, 400);
+    const spanLine = selectedReportSpan ? `\n**Span:** \`${selectedReportSpan}\`` : "";
+    const noteLine = note ? `\n**Expected / Note:**\n${note}` : "";
+    const title = `[normalizer-${currentLang}] ${selectedReportSpan || lastInput.slice(0, 60)}`;
+    const body =
+      `**Model:** \`${L().modelRepo}\` (\`${modelVersion}\`, HF Space WASM)\n\n` +
+      `**Input:**\n\`\`\`\n${lastInput.slice(0, 1500)}\n\`\`\`\n\n` +
+      `**Output:**\n\`\`\`\n${lastResult.output.slice(0, 2500)}\n\`\`\`` +
+      `${spanLine}${noteLine}\n`;
+    const url =
+      `https://github.com/${L().githubRepo}/issues/new?title=` +
+      encodeURIComponent(title) +
+      "&body=" +
+      encodeURIComponent(body);
+    window.open(url, "_blank", "noopener,noreferrer");
+    reportStatus.className = "report-status ok";
+    reportStatus.textContent = U().reportFootSent;
+  });
+})();
+</script>
+</body>
+</html>

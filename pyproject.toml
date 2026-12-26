@@ -1,0 +1,78 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lilnormalizer-pl"
+version = "1.0.0"
+description = "Pure-neural Polish TTS text normalizer (13.1M params, zero preprocessing, PyTorch + KV-cached ONNX)"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [
+    { name = "Serhii Kravchenko" },
+]
+keywords = ["polish", "tts", "text-normalization", "verbalization", "onnx", "pytorch", "crf", "nlp"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Natural Language :: Polish",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Text Processing :: Linguistic",
+]
+dependencies = [
+    "huggingface_hub>=0.23",
+]
+
+[project.optional-dependencies]
+onnx = [
+    "numpy>=1.24",
+    "onnxruntime>=1.18",
+]
+pytorch = [
+    "torch>=2.2",
+]
+train = [
+    "torch>=2.2",
+    "morfeusz2>=1.99",
+]
+export = [
+    "torch>=2.2",
+    "numpy>=1.24",
+    "onnx>=1.16",
+    "onnxruntime>=1.18",
+]
+dev = [
+    "pytest>=8.0",
+    "torch>=2.2",
+    "numpy>=1.24",
+    "onnxruntime>=1.18",
+]
+all = [
+    "torch>=2.2",
+    "numpy>=1.24",
+    "onnx>=1.16",
+    "onnxruntime>=1.18",
+    "pytest>=8.0",
+]
+
+[project.urls]
+Homepage = "https://huggingface.co/spaces/skypro1111/lilnormalizer?lang=pl"
+Repository = "https://github.com/skypro1111/lilnormalizer-pl"
+"Model Weights" = "https://huggingface.co/skypro1111/lilnormalizer-pl"
+Dataset = "https://huggingface.co/datasets/skypro1111/lilnormalizer-pl-dataset"
+
+[project.scripts]
+lilnorm-pl = "lilnormalizer.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["lilnormalizer*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
