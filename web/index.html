@@ -102,10 +102,11 @@ button:disabled { cursor: default; }
   white-space: nowrap;
   transition: background-color 0.15s, color 0.15s;
 }
-.lang-switch button:hover:not([aria-pressed="true"]) {
+.lang-switch button:hover:not(.active) {
   background: var(--field);
   color: var(--ink);
 }
+.lang-switch button.active,
 .lang-switch button[aria-pressed="true"] {
   background: var(--accent);
   color: var(--on-accent);
@@ -215,7 +216,6 @@ textarea:focus-visible { outline-offset: 0; }
   color: var(--on-accent);
   font-weight: 600;
   font-size: 0.95rem;
-  transition: background-color 0.15s;
 }
 #run:hover:enabled { background: var(--accent-deep); }
 #run:disabled { background: var(--field); color: var(--muted); }
@@ -733,7 +733,9 @@ code {
     // Language switcher pills
     langSwitchEl.setAttribute("aria-label", u.langLabel);
     langSwitchEl.querySelectorAll("button").forEach((b) => {
-      b.setAttribute("aria-pressed", String(b.dataset.lang === currentLang));
+      const isActive = b.dataset.lang === currentLang;
+      b.setAttribute("aria-pressed", String(isActive));
+      b.classList.toggle("active", isActive);
     });
 
     // Rebuild category & example buttons for the chosen language
@@ -769,7 +771,9 @@ code {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.dataset.lang = key;
-    btn.setAttribute("aria-pressed", String(key === currentLang));
+    const isInitActive = key === currentLang;
+    btn.setAttribute("aria-pressed", String(isInitActive));
+    btn.classList.toggle("active", isInitActive);
     btn.innerHTML = `<span>${cfg.flag}</span><span>${cfg.name}</span><span class="lang-code">${cfg.code}</span>`;
     btn.addEventListener("click", () => {
       if (key === currentLang) return;
