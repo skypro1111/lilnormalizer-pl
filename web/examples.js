@@ -3,6 +3,200 @@
 "use strict";
 
 window.NORM_LANGS = {
+  uk: {
+    code: "uk",
+    flag: "🇺🇦",
+    name: "Українська",
+    htmlLang: "uk",
+    modelRepo: "skypro1111/lilnormalizer-uk",
+    datasetRepo: "skypro1111/lilnormalizer-uk-dataset",
+    githubRepo: "skypro1111/lilnormalizer-uk",
+    onnxBaseUrl: "https://huggingface.co/skypro1111/lilnormalizer-uk/resolve/main/onnx",
+    rootConfigUrl: "https://huggingface.co/skypro1111/lilnormalizer-uk/resolve/main/config.json",
+    defaultVersion: "v10",
+    defaultText:
+      "У 2020–2025 рр. до 350-річчя міста збудували 3-поверховий корпус: тариф 6,85 грн/кВт·год, напруга 220 В / 50 Гц, репозиторій https://github.com/lang-uk/ukrainian-tts-preprocessing.",
+    ui: {
+      pageTitle: "Український нормалізатор тексту — у браузері",
+      h1Main: "Нормалізатор тексту TTS",
+      h1Sub: "у браузері",
+      introHtml:
+        "Чисто нейромережева вербалізація чисел, дат, одиниць, валют, URL, абревіатур та англіцизмів із контекстним відмінюванням перед TTS — без регулярних виразів і препроцесингу. <strong>Модель працює просто у вашому браузері: текст нікуди не надсилається.</strong>",
+      langLabel: "Мова моделі",
+      inputAria: "Український текст для нормалізації",
+      placeholder: "Введіть сирий текст (числа, дати, URL, одиниці, абревіатури…) або оберіть приклад нижче…",
+      hotkeyHtml: "Натисніть <code>Ctrl</code>+<code>Enter</code> (або <code>⌘</code>+<code>Enter</code>), щоб нормалізувати.",
+      clearBtn: "Очистити",
+      catLabel: "Категорія прикладів",
+      liveLabel: "Оновлювати на льоту під час вводу",
+      runBtn: "Нормалізувати",
+      loadingBtn: "Завантаження…",
+      busyBtn: "Обробка…",
+      stageEngine: "WASM SIMD рушій",
+      stageModel: "ONNX модель UK (~52 МБ)",
+      stageInit: "Ініціалізація сесій",
+      stageWait: "очікування",
+      stageCached: "з кешу",
+      stageDone: "готово",
+      stageStart: "запуск…",
+      mbUnit: "МБ",
+      threadsUnit: "пот.",
+      readyStatus: (ver, th) => `Готово до роботи офлайн у браузері (UK ${ver}, WASM SIMD, ${th} пот.).`,
+      switchingStatus: "Завантаження моделі обраної мови…",
+      resultHead: "Результат (нормалізовані спани підсвічені; наведення показує оригінал і граматику)",
+      reportBtn: "Повідомити про помилку",
+      copyBtn: "Копіювати",
+      copiedBtn: "Скопійовано",
+      copyFailBtn: "Не вдалося",
+      reportTitle: "Повідомити про помилку нормалізації",
+      reportHint: "Оберіть проблемний спан (необов’язково) або напишіть правильний варіант.",
+      reportPlaceholder: "Як має читатися правильно або коментар (необов’язково)",
+      reportFootInit: "Відкриється форма GitHub Issue із цим прикладом (нічого не надсилається автоматично).",
+      reportFootSent: "Відкрито форму GitHub Issue у новій вкладці.",
+      reportSend: "Надіслати",
+      mTime: "Час інференсу",
+      mSpans: "Знайдено спанів",
+      mChars: "Символів",
+      mRuntime: "Виконання",
+      msUnit: "мс",
+      sUnit: "с",
+      detailsSummary: "Розбір по 3 частинах мережі (Part 1 Клас → Part 2 Форма/Відмінок → Part 3 Вербалізація)",
+      emptySpans: "Спанів для нормалізації не виявлено — текст залишився 100% без змін.",
+      thRaw: "Сирий спан",
+      thCls: "Part 1 · Клас",
+      thMorph: "Part 2 · Форма і відмінок",
+      thNorm: "Part 3 · Вербалізація",
+      factParams: "12 693 734",
+      factParamsDesc: "параметрів (Part 1: 6L енкодер+CRF · Part 2: морфологія · Part 3: 6L KV-декодер)",
+      factSize: "52 МБ",
+      factSizeDesc: "повна FP32 ONNX (3 графи з KV-кешем) у кеші браузера, 0 правил",
+      factBench: "93.4% / 90.3%",
+      factBenchDesc: "доменний / англ. бенчмарки (обганяє Gemma3-270M у 21× меншому розмірі, 0% FPR)",
+      footer1:
+        "Перший запуск завантажує WASM-рушій та FP32 ONNX модель (~52 МБ на мову) і зберігає їх у кеші браузера; наступні візити й перемикання мов працюють миттєво офлайн.",
+      footer2Html:
+        'Звичайні слова не проходять крізь генератор і гарантовано лишаються без змін (FPR 0.00%). Відкриті ресурси UK: <a href="https://huggingface.co/skypro1111/lilnormalizer-uk" target="_blank" rel="noopener">Модель (HF)</a> · <a href="https://huggingface.co/datasets/skypro1111/lilnormalizer-uk-dataset" target="_blank" rel="noopener">Датасет (HF)</a> · <a href="https://github.com/skypro1111/lilnormalizer-uk" target="_blank" rel="noopener">Код (GitHub)</a> · PL: <a href="https://huggingface.co/skypro1111/lilnormalizer-pl" target="_blank" rel="noopener">lilnormalizer-pl</a> · <a href="https://normalize.skravchenko.dev/" target="_blank" rel="noopener">normalize.skravchenko.dev</a>.',
+    },
+    examples: [
+      {
+        id: "dev",
+        label: "URL і DevOps",
+        items: [
+          {
+            title: "GitHub URL + slug",
+            text: "Репозиторій https://github.com/lang-uk/ukrainian-tts-preprocessing та https://github.com/skypro1111/liltts оновили сьогодні.",
+          },
+          {
+            title: "API + порт + query",
+            text: "Сервіс http://localhost:8080/api/v2/health?timeout=30&retry=3 піднятий на 10.0.1.42:8095 у підмережі 192.168.0.1/24.",
+          },
+          {
+            title: "Docker і стек AI",
+            text: "Образ docker.io/library/postgres:16.4-alpine працює разом із PyTorch, HuggingFace, kubectl, nginx, PostgreSQL та GraphQL.",
+          },
+          {
+            title: "Залізо і параметри",
+            text: "Модель 12,7M параметрів працює на 64 ГБ DDR5-6000 і 2 ТБ NVMe SSD з latency < 15 ms.",
+          },
+        ],
+      },
+      {
+        id: "news",
+        label: "Новини й фінанси",
+        items: [
+          {
+            title: "МВФ і тарифи",
+            text: "Рада виконавчих директорів МВФ завершила перегляд програми, що відкриває можливість отримати близько 690 млн доларів, а угода USMCA лишається чинною.",
+          },
+          {
+            title: "Зведення й відмінки",
+            text: "Повідомляють про рух 3 груп БпЛА біля Житомира. Чергують 2 бригади, а 3 бригада — у резерві.",
+          },
+          {
+            title: "Ринки, акції, FX",
+            text: "Акції AAPL +2,35%, курс BTC $98 450, USD/UAH 41,92, EUR/USD 1,0845, а показник WACC для галузі лишається високим.",
+          },
+          {
+            title: "Право і документи",
+            text: "Згідно з ч. 2 ст. 191 КК України та Законом №3817-IX, компанія з ЄДРПОУ 32541890 сплатила 100 000 PLN.",
+          },
+        ],
+      },
+      {
+        id: "tech",
+        label: "Техніка, авто, медицина",
+        items: [
+          {
+            title: "Електрика й аудіо",
+            text: "Напруга в мережі 220 В / 50 Гц, опір 47 Ом, аудіотракт 48 кГц / 24 біт із гучністю -14 LUFS.",
+          },
+          {
+            title: "Медицина і хімія",
+            text: "АТ 135/85 мм рт. ст., ЧСС 68 уд/хв, розчин H₂SO₄ 10% і NaCl 0,9%, амоксицилін 500 мг по 1 капс. 3 р/добу.",
+          },
+          {
+            title: "Комуналка й нерухомість",
+            text: "Тариф 6,85 грн/кВт·год, площа 3-кімн. квартири 86,4/52,1/14,8 м², ціна $1 678/м², об'єм 38,88 м³.",
+          },
+          {
+            title: "Дроби й кулінарія",
+            text: "Купили 2 1/4 кг борошна та 1 3/4 л молока, а розміри коробки 40×30×20 см.",
+          },
+        ],
+      },
+      {
+        id: "dates",
+        label: "Дати, час, адреси",
+        items: [
+          {
+            title: "Роки й складні прикметники",
+            text: "У 2020–2025 рр. до 350-річчя міста збудували 3-поверховий корпус і надали 25-відсоткову знижку для 2-річної дитини.",
+          },
+          {
+            title: "Графік, телефон, USSD",
+            text: "Графік роботи: пн–пт 08:30–19:00, сб 10:00–15:00, тел. (044) 234-56-78, перевірка балансу *111#.",
+          },
+          {
+            title: "Адреса, пошта, історія",
+            text: "01001, м. Київ, вул. С. Бандери, а/с 15; детальніше на с. 48–52 підручника про IV ст. до н. е.",
+          },
+        ],
+      },
+      {
+        id: "morph",
+        label: "Відмінки й жива мова",
+        items: [
+          {
+            title: "Парні предмети (pluralia tantum)",
+            text: "У майстерню замовили 2 ножиць, 3 окулярів і 4 дверей, а опитування охопило 5 мешканців.",
+          },
+          {
+            title: "ІТ-сленг і суржик",
+            text: "Ну, мій deadline змістився на 24 години, бо вилізло 13500 нових bugs, хоча стартап залучив 1500000 доларів у round A.",
+          },
+          {
+            title: "Соцмережі та пошта",
+            text: "Підписуйся на YouTube, Telegram, Threads, Instagram, LinkedIn або пиши на ivan.petrenko+work@mail.gov.ua.",
+          },
+        ],
+      },
+      {
+        id: "clean",
+        label: "Чистий текст",
+        items: [
+          {
+            title: "Художня проза (0 спанів)",
+            text: "Над Дніпром спускався теплий вечір, вітер ледь колисав верхівки тополь, а на березі тихо хлюпотіла вода.",
+          },
+          {
+            title: "Новинний абзац (0 спанів)",
+            text: "Українські інженери представили компактну нейромережу для підготовки текстів до озвучення, яка працює безпосередньо у браузері без жодних серверних запитів.",
+          },
+        ],
+      },
+    ],
+  },
+
   pl: {
     code: "pl",
     flag: "🇵🇱",
@@ -199,200 +393,6 @@ window.NORM_LANGS = {
           {
             title: "Akapit prasowy (0 spanów)",
             text: "Polscy inżynierowie opracowali kompaktową sieć neuronową do przygotowania tekstów przed syntezą mowy, działającą całkowicie lokalnie w przeglądarce.",
-          },
-        ],
-      },
-    ],
-  },
-
-  uk: {
-    code: "uk",
-    flag: "🇺🇦",
-    name: "Українська",
-    htmlLang: "uk",
-    modelRepo: "skypro1111/lilnormalizer-uk",
-    datasetRepo: "skypro1111/lilnormalizer-uk-dataset",
-    githubRepo: "skypro1111/lilnormalizer-uk",
-    onnxBaseUrl: "https://huggingface.co/skypro1111/lilnormalizer-uk/resolve/main/onnx",
-    rootConfigUrl: "https://huggingface.co/skypro1111/lilnormalizer-uk/resolve/main/config.json",
-    defaultVersion: "v10",
-    defaultText:
-      "У 2020–2025 рр. до 350-річчя міста збудували 3-поверховий корпус: тариф 6,85 грн/кВт·год, напруга 220 В / 50 Гц, репозиторій https://github.com/lang-uk/ukrainian-tts-preprocessing.",
-    ui: {
-      pageTitle: "Український нормалізатор тексту — у браузері",
-      h1Main: "Нормалізатор тексту TTS",
-      h1Sub: "у браузері",
-      introHtml:
-        "Чисто нейромережева вербалізація чисел, дат, одиниць, валют, URL, абревіатур та англіцизмів із контекстним відмінюванням перед TTS — без регулярних виразів і препроцесингу. <strong>Модель працює просто у вашому браузері: текст нікуди не надсилається.</strong>",
-      langLabel: "Мова моделі",
-      inputAria: "Український текст для нормалізації",
-      placeholder: "Введіть сирий текст (числа, дати, URL, одиниці, абревіатури…) або оберіть приклад нижче…",
-      hotkeyHtml: "Натисніть <code>Ctrl</code>+<code>Enter</code> (або <code>⌘</code>+<code>Enter</code>), щоб нормалізувати.",
-      clearBtn: "Очистити",
-      catLabel: "Категорія прикладів",
-      liveLabel: "Оновлювати на льоту під час вводу",
-      runBtn: "Нормалізувати",
-      loadingBtn: "Завантаження…",
-      busyBtn: "Обробка…",
-      stageEngine: "WASM SIMD рушій",
-      stageModel: "ONNX модель UK (~52 МБ)",
-      stageInit: "Ініціалізація сесій",
-      stageWait: "очікування",
-      stageCached: "з кешу",
-      stageDone: "готово",
-      stageStart: "запуск…",
-      mbUnit: "МБ",
-      threadsUnit: "пот.",
-      readyStatus: (ver, th) => `Готово до роботи офлайн у браузері (UK ${ver}, WASM SIMD, ${th} пот.).`,
-      switchingStatus: "Завантаження моделі обраної мови…",
-      resultHead: "Результат (нормалізовані спани підсвічені; наведення показує оригінал і граматику)",
-      reportBtn: "Повідомити про помилку",
-      copyBtn: "Копіювати",
-      copiedBtn: "Скопійовано",
-      copyFailBtn: "Не вдалося",
-      reportTitle: "Повідомити про помилку нормалізації",
-      reportHint: "Оберіть проблемний спан (необов’язково) або напишіть правильний варіант.",
-      reportPlaceholder: "Як має читатися правильно або коментар (необов’язково)",
-      reportFootInit: "Відкриється форма GitHub Issue із цим прикладом (нічого не надсилається автоматично).",
-      reportFootSent: "Відкрито форму GitHub Issue у новій вкладці.",
-      reportSend: "Надіслати",
-      mTime: "Час інференсу",
-      mSpans: "Знайдено спанів",
-      mChars: "Символів",
-      mRuntime: "Виконання",
-      msUnit: "мс",
-      sUnit: "с",
-      detailsSummary: "Розбір по 3 частинах мережі (Part 1 Клас → Part 2 Форма/Відмінок → Part 3 Вербалізація)",
-      emptySpans: "Спанів для нормалізації не виявлено — текст залишився 100% без змін.",
-      thRaw: "Сирий спан",
-      thCls: "Part 1 · Клас",
-      thMorph: "Part 2 · Форма і відмінок",
-      thNorm: "Part 3 · Вербалізація",
-      factParams: "12 693 734",
-      factParamsDesc: "параметрів (Part 1: 6L енкодер+CRF · Part 2: морфологія · Part 3: 6L KV-декодер)",
-      factSize: "52 МБ",
-      factSizeDesc: "повна FP32 ONNX (3 графи з KV-кешем) у кеші браузера, 0 правил",
-      factBench: "93.4% / 90.3%",
-      factBenchDesc: "доменний / англ. бенчмарки (обганяє Gemma3-270M у 21× меншому розмірі, 0% FPR)",
-      footer1:
-        "Перший запуск завантажує WASM-рушій та FP32 ONNX модель (~52 МБ на мову) і зберігає їх у кеші браузера; наступні візити й перемикання мов працюють миттєво офлайн.",
-      footer2Html:
-        'Звичайні слова не проходять крізь генератор і гарантовано лишаються без змін (FPR 0.00%). Відкриті ресурси UK: <a href="https://huggingface.co/skypro1111/lilnormalizer-uk" target="_blank" rel="noopener">Модель (HF)</a> · <a href="https://huggingface.co/datasets/skypro1111/lilnormalizer-uk-dataset" target="_blank" rel="noopener">Датасет (HF)</a> · <a href="https://github.com/skypro1111/lilnormalizer-uk" target="_blank" rel="noopener">Код (GitHub)</a> · PL: <a href="https://huggingface.co/skypro1111/lilnormalizer-pl" target="_blank" rel="noopener">lilnormalizer-pl</a> · <a href="https://normalize.skravchenko.dev/" target="_blank" rel="noopener">normalize.skravchenko.dev</a>.',
-    },
-    examples: [
-      {
-        id: "dev",
-        label: "URL і DevOps",
-        items: [
-          {
-            title: "GitHub URL + slug",
-            text: "Репозиторій https://github.com/lang-uk/ukrainian-tts-preprocessing та https://github.com/skypro1111/liltts оновили сьогодні.",
-          },
-          {
-            title: "API + порт + query",
-            text: "Сервіс http://localhost:8080/api/v2/health?timeout=30&retry=3 піднятий на 10.0.1.42:8095 у підмережі 192.168.0.1/24.",
-          },
-          {
-            title: "Docker і стек AI",
-            text: "Образ docker.io/library/postgres:16.4-alpine працює разом із PyTorch, HuggingFace, kubectl, nginx, PostgreSQL та GraphQL.",
-          },
-          {
-            title: "Залізо і параметри",
-            text: "Модель 12,7M параметрів працює на 64 ГБ DDR5-6000 і 2 ТБ NVMe SSD з latency < 15 ms.",
-          },
-        ],
-      },
-      {
-        id: "news",
-        label: "Новини й фінанси",
-        items: [
-          {
-            title: "МВФ і тарифи",
-            text: "Рада виконавчих директорів МВФ завершила перегляд програми, що відкриває можливість отримати близько 690 млн доларів, а угода USMCA лишається чинною.",
-          },
-          {
-            title: "Зведення й відмінки",
-            text: "Повідомляють про рух 3 груп БпЛА біля Житомира. Чергують 2 бригади, а 3 бригада — у резерві.",
-          },
-          {
-            title: "Ринки, акції, FX",
-            text: "Акції AAPL +2,35%, курс BTC $98 450, USD/UAH 41,92, EUR/USD 1,0845, а показник WACC для галузі лишається високим.",
-          },
-          {
-            title: "Право і документи",
-            text: "Згідно з ч. 2 ст. 191 КК України та Законом №3817-IX, компанія з ЄДРПОУ 32541890 сплатила 100 000 PLN.",
-          },
-        ],
-      },
-      {
-        id: "tech",
-        label: "Техніка, авто, медицина",
-        items: [
-          {
-            title: "Електрика й аудіо",
-            text: "Напруга в мережі 220 В / 50 Гц, опір 47 Ом, аудіотракт 48 кГц / 24 біт із гучністю -14 LUFS.",
-          },
-          {
-            title: "Медицина і хімія",
-            text: "АТ 135/85 мм рт. ст., ЧСС 68 уд/хв, розчин H₂SO₄ 10% і NaCl 0,9%, амоксицилін 500 мг по 1 капс. 3 р/добу.",
-          },
-          {
-            title: "Комуналка й нерухомість",
-            text: "Тариф 6,85 грн/кВт·год, площа 3-кімн. квартири 86,4/52,1/14,8 м², ціна $1 678/м², об'єм 38,88 м³.",
-          },
-          {
-            title: "Дроби й кулінарія",
-            text: "Купили 2 1/4 кг борошна та 1 3/4 л молока, а розміри коробки 40×30×20 см.",
-          },
-        ],
-      },
-      {
-        id: "dates",
-        label: "Дати, час, адреси",
-        items: [
-          {
-            title: "Роки й складні прикметники",
-            text: "У 2020–2025 рр. до 350-річчя міста збудували 3-поверховий корпус і надали 25-відсоткову знижку для 2-річної дитини.",
-          },
-          {
-            title: "Графік, телефон, USSD",
-            text: "Графік роботи: пн–пт 08:30–19:00, сб 10:00–15:00, тел. (044) 234-56-78, перевірка балансу *111#.",
-          },
-          {
-            title: "Адреса, пошта, історія",
-            text: "01001, м. Київ, вул. С. Бандери, а/с 15; детальніше на с. 48–52 підручника про IV ст. до н. е.",
-          },
-        ],
-      },
-      {
-        id: "morph",
-        label: "Відмінки й жива мова",
-        items: [
-          {
-            title: "Парні предмети (pluralia tantum)",
-            text: "У майстерню замовили 2 ножиць, 3 окулярів і 4 дверей, а опитування охопило 5 мешканців.",
-          },
-          {
-            title: "ІТ-сленг і суржик",
-            text: "Ну, мій deadline змістився на 24 години, бо вилізло 13500 нових bugs, хоча стартап залучив 1500000 доларів у round A.",
-          },
-          {
-            title: "Соцмережі та пошта",
-            text: "Підписуйся на YouTube, Telegram, Threads, Instagram, LinkedIn або пиши на ivan.petrenko+work@mail.gov.ua.",
-          },
-        ],
-      },
-      {
-        id: "clean",
-        label: "Чистий текст",
-        items: [
-          {
-            title: "Художня проза (0 спанів)",
-            text: "Над Дніпром спускався теплий вечір, вітер ледь колисав верхівки тополь, а на березі тихо хлюпотіла вода.",
-          },
-          {
-            title: "Новинний абзац (0 спанів)",
-            text: "Українські інженери представили компактну нейромережу для підготовки текстів до озвучення, яка працює безпосередньо у браузері без жодних серверних запитів.",
           },
         ],
       },
